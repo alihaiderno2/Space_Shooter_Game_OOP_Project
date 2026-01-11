@@ -1,5 +1,5 @@
 @echo off
-C:/msys64/mingw64/bin/g++.exe -std=c++17 -g main.cpp SpaceShip.cpp Enemy.cpp Explosion.cpp User.cpp UserManager.cpp InputBox.cpp Button.cpp ^
+C:/msys64/mingw64/bin/g++.exe -std=c++17 -g main.cpp Player.cpp Enemy.cpp HeavyEnemy.cpp RegularEnemy.cpp  Bullet.cpp  Explosion.cpp User.cpp UserManager.cpp InputBox.cpp Button.cpp ^
 -I C:/msys64/mingw64/include ^
 -L C:/msys64/mingw64/lib ^
 -lsfml-graphics -lsfml-window -lsfml-system -lsfml-audio ^

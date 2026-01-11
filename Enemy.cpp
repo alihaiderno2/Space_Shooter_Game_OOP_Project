@@ -1,69 +1,72 @@
 #include "Enemy.h"
-using namespace std;
-using namespace sf;
-Enemy::Enemy(Texture &texture, float scale , float sp, int maxhealth )
+Enemy::Enemy(Texture &texture, float speedValue, int hp, float scale)
 {
+    this->speed = speedValue;
+    this->health = hp;
+    this->maxHealth = hp;
+
     sprite.setTexture(texture);
     sprite.setScale(scale, scale);
-    speed = sp;
-    maxHealth = maxhealth;
-    health = maxHealth;
-}
-float Enemy::getSpeed() const
-{
-    return speed;
-}
-bool Enemy::getCollision() const
-{
-    return collision;
-}
-int Enemy::getHealth() const
-{
-    return health;
-}
-void Enemy::setSpeed(float sp)
-{
-    speed = sp;
-}
-void Enemy::setCollision()
-{
-    collision = true;
-}
-void Enemy::setHealth(int h){
-    health = h;
-}
-bool Enemy::isOffScreen()
-{
-    return ((sprite.getPosition().y + sprite.getGlobalBounds().height < 0) || collision);
-}
-bool Enemy::isDead()
-{
-    return health <= 0;
+    healthBarBack.setSize(Vector2f(60, 6));
+    healthBarBack.setFillColor(Color(50, 50, 50, 200));
+    healthBarFront.setSize(Vector2f(60, 6));
+    healthBarFront.setFillColor(Color::Green);
 }
 void Enemy::setPosition(float x, float y)
 {
     sprite.setPosition(x, y);
+    updateHealthBarPosition();
 }
-void Enemy::update(float dt)
+void Enemy::updateHealthBarPosition()
 {
-    sprite.move(0, speed * dt);
+    Vector2f pos = sprite.getPosition();
+    float barX = pos.x + sprite.getGlobalBounds().width / 2 - healthBarBack.getSize().x / 2;
+    float barY = pos.y - 10;
+    healthBarBack.setPosition(barX, barY);
+    healthBarFront.setPosition(barX, barY);
 }
 void Enemy::draw(RenderWindow &window)
 {
     window.draw(sprite);
+    if (health < maxHealth)
+    {
+        updateHealthBarPosition();
+        window.draw(healthBarBack);
+        window.draw(healthBarFront);
+    }
 }
-void Enemy::takeDamage(int amount )
+void Enemy::takeDamage(int amount)
 {
     health -= amount;
     if (health < 0)
-    {
         health = 0;
-    }
+
+    float ratio = (float)health / maxHealth;
+    healthBarFront.setSize(Vector2f(60 * ratio, 6));
+
+    if (ratio < 0.25f)
+        healthBarFront.setFillColor(Color::Red);
+    else if (ratio < 0.5f)
+        healthBarFront.setFillColor(Color::Yellow);
+    else
+        healthBarFront.setFillColor(Color::Green);
 }
-Vector2f Enemy::getPosition() const{
-    return sprite.getPosition();
+bool Enemy::isDead() const
+{
+    return health <= 0;
 }
+
+bool Enemy::isOffScreen(int screenHeight) const
+{
+    return (sprite.getPosition().y > screenHeight);
+}
+
 FloatRect Enemy::getBounds() const
 {
     return sprite.getGlobalBounds();
+}
+
+Vector2f Enemy::getPosition() const
+{
+    return sprite.getPosition();
 }

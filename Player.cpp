@@ -3,6 +3,9 @@
 Player::Player(Texture &texture, int screenWidth, int screenHeight) {
     this->speed = 500.0f; 
     
+    this->weaponLevel = 1; 
+    this->powerUpTimer = 0.0f;
+    this->maxDuration = 10.0f;
     sprite.setTexture(texture);
     sprite.setScale(0.2f, 0.2f);
     sprite.setColor(Color(200, 200, 255)); 
@@ -15,6 +18,13 @@ Player::Player(Texture &texture, int screenWidth, int screenHeight) {
 }
 
 void Player::update(float dt, int screenWidth, int screenHeight) {
+    if (weaponLevel > 1) {
+        powerUpTimer -= dt;
+        if (powerUpTimer <= 0) {
+            weaponLevel = 1; // Time's up! Downgrade.
+            sprite.setColor(Color(200, 200, 255)); // Reset color
+        }
+    }
     if (Keyboard::isKeyPressed(Keyboard::Left)) {
         sprite.move(-speed * dt, 0);
     }
@@ -60,4 +70,13 @@ FloatRect Player::getBounds() const {
 
 void Player::setPosition(float x, float y) {
     sprite.setPosition(x, y);
+}
+void Player::activatePowerUp() {
+    weaponLevel = 2; 
+    powerUpTimer = maxDuration;
+    sprite.setColor(Color::Green); 
+}
+
+int Player::getWeaponLevel() const {
+    return weaponLevel;
 }

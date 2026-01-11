@@ -15,7 +15,7 @@ protected:
     void updateHealthBarPosition();
 
 public:
-    Enemy(Texture &texture, float speedValue, int hp, float scale);
+    Enemy(Texture &texture, float speedValue, int hp, float scale, float explosionScale);
     virtual ~Enemy() {}
 
     virtual void update(float dt) = 0;
@@ -27,4 +27,5 @@ public:
     FloatRect getBounds() const;
     Vector2f getPosition() const;
     void setPosition(float x, float y);
+    float getExplosionScale() const;
 };

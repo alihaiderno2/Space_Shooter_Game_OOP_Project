@@ -12,6 +12,7 @@
 #include "RegularEnemy.h"
 #include "HeavyEnemy.h"
 #include "Player.h"
+#include "PowerUp.h"
 using namespace sf;
 using namespace std;
 bool LoginMenu(UserManager &userMgr, User* &currentUser);
@@ -19,7 +20,8 @@ int Mainmenu(bool gamestarted);
 int game(bool gameStarted, User* currentUser);
 void checkCollisions(vector<Bullet> &bullets,vector<Enemy*> &enemies,Player &player,
                      bool &gameOver,Texture &explosionTexture,vector<Explosion> &explosions,
-                     Sound &smallSound,Sound &bigSound,VideoMode desktop);
+                     Sound &smallSound,Sound &bigSound,VideoMode desktop,vector<PowerUp> &powerups,
+                     Texture &powerUpTexture);
 void showHighScores(Font &font);
 void loadHighScores();
 void updateAndSaveHighScores(int newScore);                     
@@ -205,13 +207,14 @@ int game(bool gameStarted, User* currentUser)
     gameWindow.setFramerateLimit(60);
 
     // --- LOAD ASSETS ---
-    Texture backgroundTexture, shipTexture, bulletTexture, enemyTexture, enemy2Texture, explosionTexture;
+    Texture backgroundTexture, shipTexture, bulletTexture, enemyTexture, enemy2Texture, explosionTexture, powerUpTexture;
     backgroundTexture.loadFromFile("assets/game_background.png");
     shipTexture.loadFromFile("assets/spaceship.png");
     bulletTexture.loadFromFile("assets/bullet.png");
     enemyTexture.loadFromFile("assets/enemy1.png");
     enemy2Texture.loadFromFile("assets/enemy2.png");
     explosionTexture.loadFromFile("assets/explosion.png");
+    powerUpTexture.loadFromFile("assets/2.png");
 
     Sprite backgroundSprite(backgroundTexture);
     backgroundSprite.setScale((float)desktop.width / backgroundTexture.getSize().x, (float)desktop.height / backgroundTexture.getSize().y);
@@ -232,6 +235,7 @@ int game(bool gameStarted, User* currentUser)
     vector<Enemy*> enemies; 
     vector<Bullet> bullets;
     vector<Explosion> explosions;
+    vector<PowerUp> powerups;
 
     // Clocks
     Clock spawnClock, spawnClock1, fireClock, gameClock, soundClock;
@@ -262,10 +266,26 @@ int game(bool gameStarted, User* currentUser)
             Bullet newBullet(bulletTexture, 600.0f);
             Vector2f pos = player.getPosition();
             FloatRect bounds = player.getBounds();
-            newBullet.setPosition(pos.x + bounds.width / 2 - newBullet.getBounds().width / 2, pos.y);
-            bullets.push_back(newBullet);
+            int level = player.getWeaponLevel();
+
+            if (level == 1) {
+                // Normal Shot
+                Bullet newBullet(bulletTexture, 600.0f);
+                newBullet.setPosition(pos.x + bounds.width / 2 - newBullet.getBounds().width / 2, pos.y);
+                bullets.push_back(newBullet);
+            }
+            else if (level == 2) {
+                // Double Shot
+                Bullet b1(bulletTexture, 600.0f);
+                b1.setPosition(pos.x, pos.y + 20);
+                bullets.push_back(b1);
+
+                Bullet b2(bulletTexture, 600.0f);
+                b2.setPosition(pos.x + bounds.width - 15, pos.y + 20);
+                bullets.push_back(b2);
+            }
             fireClock.restart();
-            
+            soundBullet.setPitch(0.8f + static_cast<float>(rand())/(float)(RAND_MAX/0.4f));
             if (soundClock.getElapsedTime().asSeconds() > 0.1f) {
                 soundBullet.play();
                 soundClock.restart();
@@ -299,10 +319,23 @@ int game(bool gameStarted, User* currentUser)
         for (auto &b : bullets){
             b.update(dt);
         } 
+        for (int i=0; i < powerups.size(); i++) {
+            powerups[i].update(dt);
+            
+            if (player.getBounds().intersects(powerups[i].getBounds())) {
+                player.activatePowerUp(); 
+                powerups.erase(powerups.begin() + i);
+                i--;
+            }
+            else if (powerups[i].isOffScreen(desktop.height)) {
+                powerups.erase(powerups.begin() + i);
+                i--;
+            }
+        }
 
         // 6. Check Collisions & Cleanup
         bool gameOver = false;
-        checkCollisions(bullets, enemies, player, gameOver, explosionTexture, explosions, soundExplosion, bigExplosion, desktop);
+        checkCollisions(bullets, enemies, player, gameOver, explosionTexture, explosions, soundExplosion, bigExplosion, desktop, powerups, powerUpTexture);
 
         // Remove off-screen bullets
         for (int i = 0; i < bullets.size(); i++) {
@@ -322,10 +355,14 @@ int game(bool gameStarted, User* currentUser)
         }
         for (auto &b : bullets){ b.draw(gameWindow);
         }
-        
+        for (auto &p : powerups){
+             p.draw(gameWindow);
+        }
         // Explosions logic
         for (auto it = explosions.begin(); it != explosions.end();) {
-            if (it->getScaleX() == 0.08f) { /* play sound logic if needed */ } 
+            if (it->getScaleX() == 0.3f) { 
+                bigExplosion.play();
+            }
             
             if (it->isExpired(dt)) it = explosions.erase(it);
             else {
@@ -344,6 +381,12 @@ int game(bool gameStarted, User* currentUser)
         chancesText.setPosition(desktop.width - 250, 20);
         gameWindow.draw(chancesText);
 
+        if (player.getWeaponLevel() > 1) {
+            Text powerText("DOUBLE FIRE ACTIVE!", font, 25);
+            powerText.setFillColor(Color::Green);
+            powerText.setPosition(desktop.width/2 - 100, 20);
+            gameWindow.draw(powerText);
+        }
         gameWindow.display();
 
         if (past >= 3){
@@ -392,9 +435,11 @@ void checkCollisions(vector<Bullet> &bullets,
                      bool &gameOver,
                      Texture &explosionTexture,
                      vector<Explosion> &explosions,
-                     Sound &smallSound,  
+                     Sound &smallSound,
                      Sound &bigSound,
-                     VideoMode desktop)
+                     VideoMode desktop,
+                     vector<PowerUp> &powerups,
+                     Texture &powerUpTexture)
 {
     // 1. Bullets vs Enemies
     for (auto b = bullets.begin(); b != bullets.end();) {
@@ -407,10 +452,13 @@ void checkCollisions(vector<Bullet> &bullets,
                 smallSound.play();
                 
                 if ((*e)->isDead()) {
-                    explosions.emplace_back(explosionTexture, (*e)->getPosition(), 0.1f);
+                    float scale = (*e)->getExplosionScale();
+                    explosions.emplace_back(explosionTexture, (*e)->getPosition(), scale);
                     bigSound.play();
                     score += 10;
-                    
+                    if (rand() % 5 == 0) { 
+                         powerups.emplace_back(powerUpTexture, (*e)->getPosition());
+                    }
                     delete *e; 
                     e = enemies.erase(e);
                 } else {

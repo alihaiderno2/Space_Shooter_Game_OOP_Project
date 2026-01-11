@@ -5,6 +5,9 @@ class Player {
 private:
     Sprite sprite;
     float speed;
+    int weaponLevel;     
+    float powerUpTimer;    
+    float maxDuration;
 
 public:
     Player(Texture &texture, int screenWidth, int screenHeight);
@@ -14,4 +17,6 @@ public:
     Vector2f getPosition() const;
     FloatRect getBounds() const;
     void setPosition(float x, float y);
+    void activatePowerUp();
+    int getWeaponLevel() const;
 };

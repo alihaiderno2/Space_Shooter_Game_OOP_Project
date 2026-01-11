@@ -1,9 +1,10 @@
 #include "Enemy.h"
-Enemy::Enemy(Texture &texture, float speedValue, int hp, float scale)
+Enemy::Enemy(Texture &texture, float speedValue, int hp, float scale, float explosionScale)
 {
     this->speed = speedValue;
     this->health = hp;
     this->maxHealth = hp;
+    this->deathExplosionScale = explosionScale;
 
     sprite.setTexture(texture);
     sprite.setScale(scale, scale);
@@ -69,4 +70,7 @@ FloatRect Enemy::getBounds() const
 Vector2f Enemy::getPosition() const
 {
     return sprite.getPosition();
+}
+float Enemy::getExplosionScale() const {
+    return deathExplosionScale;
 }

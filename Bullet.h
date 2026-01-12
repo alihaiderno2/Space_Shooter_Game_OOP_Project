@@ -16,4 +16,6 @@ public:
     bool isOffScreen(int screenHeight);
     FloatRect getBounds() const;
     Vector2f getPosition() const; 
+    void setColor(Color color);
+    void setRotation(float angle);
 };

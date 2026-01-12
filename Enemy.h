@@ -28,4 +28,5 @@ public:
     Vector2f getPosition() const;
     void setPosition(float x, float y);
     float getExplosionScale() const;
+    virtual bool attemptFire(float dt);
 };

@@ -29,3 +29,9 @@ FloatRect Bullet::getBounds() const {
 Vector2f Bullet::getPosition() const {
     return sprite.getPosition();
 }
+void Bullet::setColor(Color color) {
+    sprite.setColor(color);
+}
+void Bullet::setRotation(float angle) {
+    sprite.setRotation(angle);
+}

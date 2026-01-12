@@ -9,12 +9,18 @@ Player::Player(Texture &texture, int screenWidth, int screenHeight) {
     sprite.setTexture(texture);
     sprite.setScale(0.2f, 0.2f);
     sprite.setColor(Color(200, 200, 255)); 
+    this->maxHealth = 100; 
+    this->health = 100;
 
     FloatRect bounds = sprite.getGlobalBounds();
     sprite.setPosition(
         screenWidth - (screenWidth / 2) - bounds.width, 
         screenHeight - (screenHeight / 2) - 30
     );
+    healthBarBack.setSize(Vector2f(bounds.width, 10)); 
+    healthBarBack.setFillColor(Color(50, 50, 50));
+    healthBarFront.setSize(Vector2f(bounds.width, 10));
+    healthBarFront.setFillColor(Color::Green);
 }
 
 void Player::update(float dt, int screenWidth, int screenHeight) {
@@ -54,12 +60,40 @@ void Player::update(float dt, int screenWidth, int screenHeight) {
     if (pos.y + bounds.height >= screenHeight) {
         sprite.setPosition(pos.x, screenHeight - bounds.height);
     }
+    Vector2f currentPos = sprite.getPosition();
+    healthBarBack.setPosition(currentPos.x, currentPos.y - 20);
+    healthBarFront.setPosition(currentPos.x, currentPos.y - 20);
 }
 
 void Player::draw(RenderWindow &window) {
     window.draw(sprite);
+    window.draw(healthBarBack);
+    window.draw(healthBarFront);
+}
+void Player::takeDamage(int amount) {
+    health -= amount;
+    if (health < 0) health = 0;
+
+    // Update Size based on percentage
+    float hpPercent = (float)health / maxHealth;
+    healthBarFront.setSize(Vector2f(healthBarBack.getSize().x * hpPercent, 10));
+
+    if (hpPercent <= 0.25f) healthBarFront.setFillColor(Color::Red);       
+    else if (hpPercent <= 0.5f) healthBarFront.setFillColor(Color::Yellow); 
+    else healthBarFront.setFillColor(Color::Green);                       
 }
 
+void Player::heal(int amount) {
+    health += amount;
+    if (health > maxHealth) health = maxHealth;
+    float hpPercent = (float)health / maxHealth;
+    healthBarFront.setSize(Vector2f(healthBarBack.getSize().x * hpPercent, 10));
+    healthBarFront.setFillColor(Color::Green);
+}
+
+int Player::getHealth() const {
+    return health;
+}
 Vector2f Player::getPosition() const {
     return sprite.getPosition();
 }

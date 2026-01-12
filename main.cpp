@@ -21,7 +21,7 @@ int game(bool gameStarted, User* currentUser);
 void checkCollisions(vector<Bullet> &bullets,vector<Enemy*> &enemies,Player &player,
                      bool &gameOver,Texture &explosionTexture,vector<Explosion> &explosions,
                      Sound &smallSound,Sound &bigSound,VideoMode desktop,vector<PowerUp> &powerups,
-                     Texture &powerUpTexture);
+                     Texture &powerUpTexture, vector<Bullet> &enemyBullets);
 void showHighScores(Font &font);
 void loadHighScores();
 void updateAndSaveHighScores(int newScore);                     
@@ -234,6 +234,7 @@ int game(bool gameStarted, User* currentUser)
     
     vector<Enemy*> enemies; 
     vector<Bullet> bullets;
+    vector<Bullet> enemyBullets; 
     vector<Explosion> explosions;
     vector<PowerUp> powerups;
 
@@ -313,9 +314,20 @@ int game(bool gameStarted, User* currentUser)
         }
 
         // 5. Update Entities
-        for (auto *e : enemies){
+        for (auto *e : enemies) {
             e->update(dt);
-        } 
+            
+            // --Enemy Shooting Logic ---
+            if (e->attemptFire(dt)) {
+                Bullet b(bulletTexture, -300.0f);
+                Vector2f ePos = e->getPosition();
+                FloatRect eBounds = e->getBounds();
+                b.setPosition(ePos.x + eBounds.width/2 - 10, ePos.y + eBounds.height);
+                b.setColor(Color::Red);
+                b.setRotation(180.f);
+                enemyBullets.push_back(b);
+            }
+        }
         for (auto &b : bullets){
             b.update(dt);
         } 
@@ -335,7 +347,7 @@ int game(bool gameStarted, User* currentUser)
 
         // 6. Check Collisions & Cleanup
         bool gameOver = false;
-        checkCollisions(bullets, enemies, player, gameOver, explosionTexture, explosions, soundExplosion, bigExplosion, desktop, powerups, powerUpTexture);
+        checkCollisions(bullets, enemies, player, gameOver, explosionTexture, explosions, soundExplosion, bigExplosion, desktop, powerups, powerUpTexture, enemyBullets);
 
         // Remove off-screen bullets
         for (int i = 0; i < bullets.size(); i++) {
@@ -343,6 +355,10 @@ int game(bool gameStarted, User* currentUser)
                 bullets.erase(bullets.begin() + i);
                 i--;
             }
+        }
+        // Update Enemy Bullets
+        for (int i = 0; i < enemyBullets.size(); i++) {
+            enemyBullets[i].update(dt);
         }
 
         gameWindow.clear(Color::Black);
@@ -357,6 +373,9 @@ int game(bool gameStarted, User* currentUser)
         }
         for (auto &p : powerups){
              p.draw(gameWindow);
+        }
+        for (auto &eb : enemyBullets) {
+            eb.draw(gameWindow);
         }
         // Explosions logic
         for (auto it = explosions.begin(); it != explosions.end();) {
@@ -439,7 +458,8 @@ void checkCollisions(vector<Bullet> &bullets,
                      Sound &bigSound,
                      VideoMode desktop,
                      vector<PowerUp> &powerups,
-                     Texture &powerUpTexture)
+                     Texture &powerUpTexture,
+                     vector<Bullet> &enemyBullets)
 {
     // 1. Bullets vs Enemies
     for (auto b = bullets.begin(); b != bullets.end();) {
@@ -486,6 +506,19 @@ void checkCollisions(vector<Bullet> &bullets,
             e = enemies.erase(e);
         } else {
             ++e;
+        }
+    }
+    for (int i = 0; i < enemyBullets.size(); i++) {
+        if (player.getBounds().intersects(enemyBullets[i].getBounds())) {
+            player.takeDamage(10);
+            explosions.emplace_back(explosionTexture, player.getPosition(), 0.05f);
+            enemyBullets.erase(enemyBullets.begin() + i);
+            i--;
+
+            if (player.getHealth() <= 0) {
+                bigSound.play();
+                gameOver = true;
+            }
         }
     }
 }

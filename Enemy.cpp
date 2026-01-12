@@ -74,3 +74,6 @@ Vector2f Enemy::getPosition() const
 float Enemy::getExplosionScale() const {
     return deathExplosionScale;
 }
+bool Enemy::attemptFire(float dt) { 
+    return false; 
+}
